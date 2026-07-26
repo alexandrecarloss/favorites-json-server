@@ -1,14 +1,16 @@
 const jsonServer = require("json-server");
+const fs = require("fs");
+const path = require("path");
 
 const server = jsonServer.create();
 
-const fs = require("fs");
-const path = require("path");
-const filePath = path.join("db.json");
-const data = fs.readFileSync(filePath, "utf-8");
-const db = JSON.parse(data);
-const router = jsonServer.router(db);
+const filePath = path.join("/tmp", "db.json");
+if (!fs.existsSync(filePath)) {
+  const initialData = fs.readFileSync(path.join(__dirname, "db.json"), "utf-8");
+  fs.writeFileSync(filePath, initialData);
+}
 
+const router = jsonServer.router(filePath);
 const middlewares = jsonServer.defaults();
 
 server.use(middlewares);
@@ -18,8 +20,11 @@ server.use(
   })
 );
 server.use(router);
-server.listen(3000, () => {
-  console.log("JSON Server is running");
-});
+
+if (process.env.NODE_ENV !== "production") {
+  server.listen(3000, () => {
+    console.log("JSON Server is running on port 3000");
+  });
+}
 
 module.exports = server;
